@@ -3,405 +3,247 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>La aventura de Pablo</title>
-
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pablo - El bosque mágico</title>
 <style>
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: #dcebd4;
-  font-family: Georgia, serif;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-  padding: 10px;
-}
-
-.game {
-  position: relative;
-  width: 100%;
-  max-width: 950px;
-  height: 90vh;
-  min-height: 480px;
-  max-height: 650px;
-  overflow: hidden;
-  border: 7px solid #fff3d8;
-  border-radius: 25px;
-  background: linear-gradient(
-    #a9d2e3 0%,
-    #d8e9d0 65%,
-    #8dbb79 65%
-  );
-  box-shadow: 0 12px 30px #456c4855;
-}
-
-/* SOL Y CIELO */
-
-.sun {
-  position: absolute;
-  right: 12%;
-  top: 10%;
-  width: 75px;
-  height: 75px;
-  background: #ffe9a7;
-  border-radius: 50%;
-  box-shadow: 0 0 35px #fff2b5;
-}
-
-.cloud {
-  position: absolute;
-  top: 22%;
-  left: 15%;
-  width: 120px;
-  height: 32px;
-  background: #fff9eb;
-  border-radius: 30px;
-}
-
-.cloud:before,
-.cloud:after {
-  content: "";
-  position: absolute;
-  background: #fff9eb;
-  border-radius: 50%;
-}
-
-.cloud:before {
-  width: 45px;
-  height: 45px;
-  left: 20px;
-  top: -20px;
-}
-
-.cloud:after {
-  width: 55px;
-  height: 55px;
-  right: 15px;
-  top: -27px;
-}
-
-.cloud.two {
-  left: auto;
-  right: 25%;
-  top: 32%;
-  transform: scale(.7);
-}
-
-/* MONTAÑAS */
-
-.hill {
-  position: absolute;
-  bottom: 20%;
-  width: 75%;
-  height: 35%;
-  border-radius: 50% 50% 0 0;
-}
-
-.hill.one {
-  left: -20%;
-  background: #9dc28a;
-}
-
-.hill.two {
-  right: -25%;
-  background: #83b276;
-}
-
-/* ÁRBOLES */
-
-.tree {
-  position: absolute;
-  bottom: 20%;
-  width: 100px;
-  height: 180px;
-}
-
-.tree:before {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 42px;
-  width: 17px;
-  height: 100px;
-  background: #98704d;
-  border-radius: 8px;
-}
-
-.tree:after {
-  content: "";
-  position: absolute;
-  top: 0;
-  width: 100px;
-  height: 110px;
-  background: #5c9560;
-  border-radius: 50%;
-  box-shadow:
-    25px 20px 0 -8px #78aa69,
-    -20px 30px 0 -10px #75a76b;
-}
-
-.tree.left { left: 4%; }
-.tree.right { right: 4%; transform: scale(.8); }
-
-/* SUELO */
-
-.ground {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  height: 23%;
-  background: linear-gradient(
-    #78a85f 0 12px,
-    #b78c5b 12px,
-    #966c49 100%
-  );
-}
-
-.path {
-  position: absolute;
-  bottom: 0;
-  left: 25%;
-  width: 50%;
-  height: 14%;
-  background: #d7b783;
-  border-radius: 50% 50% 0 0;
-}
-
-/* TÍTULO */
-
-.title {
-  position: absolute;
-  z-index: 5;
-  top: 6%;
-  left: 5%;
-  color: #fff9e9;
-  font-size: clamp(25px, 5vw, 43px);
-  font-weight: bold;
-  text-shadow: 2px 3px 4px #426344;
-}
-
-.subtitle {
-  display: block;
-  font-size: 15px;
-  margin-top: 7px;
-  font-weight: normal;
-}
-
-/* PABLO - ILUSTRACIÓN SVG */
-
-.pablo {
-  position: absolute;
-  z-index: 4;
-  width: 180px;
-  height: 270px;
-  left: 50%;
-  bottom: 17%;
-  transform: translateX(-50%);
-  animation: breathe 2s infinite ease-in-out;
-}
-
-@keyframes breathe {
-  0%, 100% { margin-bottom: 0; }
-  50% { margin-bottom: 7px; }
-}
-
-/* OBJETOS */
-
-.item {
-  position: absolute;
-  z-index: 5;
-  font-size: 42px;
-  animation: float 2s infinite ease-in-out;
-  filter: drop-shadow(0 4px 3px #5555);
-}
-
-.lasagna {
-  left: 17%;
-  bottom: 28%;
-}
-
-.candy {
-  right: 17%;
-  bottom: 35%;
-  animation-delay: .6s;
-}
-
-@keyframes float {
-  50% {
-    transform: translateY(-13px) rotate(8deg);
-  }
-}
-
-/* BOTONES */
-
-.buttons {
-  position: absolute;
-  z-index: 10;
-  bottom: 5%;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-}
-
-button {
-  border: none;
-  border-radius: 30px;
-  padding: 14px 22px;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-  box-shadow: 0 4px 0 #8b623b;
-}
-
-.play {
-  background: #ffdf83;
-  color: #654a2e;
-}
-
-.mic {
-  background: #fff8e8;
-  color: #55734d;
-}
-
-@media(max-width:500px) {
-  .pablo {
-    width: 155px;
-    height: 235px;
-    bottom: 19%;
-  }
-
-  .tree.left { left: -5%; }
-  .tree.right { right: -5%; }
-
-  .item { font-size: 34px; }
-  .subtitle { font-size: 12px; }
-
-  .buttons {
-    bottom: 4%;
-  }
-
-  button {
-    padding: 12px 17px;
-    font-size: 14px;
-  }
+*{box-sizing:border-box}
+body{margin:0;background:#dcebd4;font-family:Georgia,serif;overflow:hidden}
+.game{position:relative;width:100vw;height:100dvh;overflow:hidden;
+background:linear-gradient(#a9d5e8 0%,#dcebd1 66%,#82ad70 66%)}
+.sun{position:absolute;right:10%;top:9%;width:65px;height:65px;
+border-radius:50%;background:#ffe9a7;box-shadow:0 0 35px #fff3bd}
+.cloud{position:absolute;top:20%;left:13%;width:110px;height:30px;
+border-radius:30px;background:#fff9ed}
+.cloud:before,.cloud:after{content:"";position:absolute;background:inherit;border-radius:50%}
+.cloud:before{width:42px;height:42px;left:20px;top:-20px}
+.cloud:after{width:53px;height:53px;right:13px;top:-27px}
+.cloud.two{left:auto;right:28%;top:30%;transform:scale(.7)}
+.hill{position:absolute;bottom:19%;width:75%;height:34%;border-radius:50% 50% 0 0}
+.hill.a{left:-20%;background:#9bc18b}
+.hill.b{right:-25%;background:#82b278}
+.tree{position:absolute;bottom:19%;width:95px;height:175px}
+.tree:before{content:"";position:absolute;bottom:0;left:40px;width:17px;height:100px;background:#98704d}
+.tree:after{content:"";position:absolute;top:0;width:95px;height:110px;background:#57935e;border-radius:50%;
+box-shadow:25px 20px 0 -8px #78aa69,-20px 30px 0 -10px #75a76b}
+.tree.a{left:3%}.tree.b{right:4%;transform:scale(.8)}
+.ground{position:absolute;bottom:0;width:100%;height:22%;
+background:linear-gradient(#75a85e 0 12px,#b78c5b 12px,#966c49)}
+.grass{position:absolute;bottom:21%;height:12px;width:100%;
+background:repeating-linear-gradient(110deg,transparent 0 17px,#649555 18px 21px,transparent 22px 35px)}
+.title{position:absolute;top:5%;left:5%;z-index:5;color:#fff9e9;
+font-size:clamp(23px,5vw,39px);font-weight:bold;text-shadow:2px 3px 4px #426344}
+.subtitle{display:block;font-size:13px;font-weight:normal;margin-top:5px}
+.hud{position:absolute;top:5%;right:4%;z-index:10;background:#fff8e9dd;
+padding:9px 13px;border-radius:16px;font: bold 14px system-ui;color:#526c4b}
+#world{position:absolute;inset:0;z-index:3}
+.player{position:absolute;width:105px;height:180px;left:0;bottom:20%;
+z-index:6;will-change:transform}
+.player svg{width:100%;height:100%;overflow:visible}
+.item{position:absolute;z-index:5;font-size:36px;bottom:24%;
+animation:float 1.8s ease-in-out infinite;filter:drop-shadow(0 3px 2px #4445)}
+@keyframes float{50%{transform:translateY(-12px) rotate(8deg)}}
+.controls{position:absolute;z-index:15;bottom:3%;left:0;width:100%;
+display:flex;justify-content:space-between;padding:0 6%;pointer-events:none}
+.controlgroup{display:flex;gap:12px}
+.control{pointer-events:auto;border:2px solid #fff9e9;border-radius:50%;
+width:65px;height:65px;background:#fff4d9dd;color:#536e4b;
+font-size:27px;font-weight:bold;box-shadow:0 4px 0 #8e7854;touch-action:none}
+.control:active{transform:translateY(3px);box-shadow:0 1px 0 #8e7854}
+.message{position:absolute;z-index:12;top:20%;left:50%;transform:translateX(-50%);
+background:#fff8e9e8;padding:9px 15px;border-radius:20px;color:#526b49;
+font:bold 14px system-ui;white-space:nowrap;opacity:0;transition:opacity .2s}
+.message.show{opacity:1}
+@media(max-height:550px){
+ .player{height:145px;width:85px}
+ .control{width:55px;height:55px}
+ .title{font-size:22px}
 }
 </style>
 </head>
-
 <body>
-
-<div class="game">
-
+<div class="game" id="game">
   <div class="sun"></div>
-  <div class="cloud"></div>
-  <div class="cloud two"></div>
+  <div class="cloud"></div><div class="cloud two"></div>
+  <div class="hill a"></div><div class="hill b"></div>
+  <div class="tree a"></div><div class="tree b"></div>
+  <div class="ground"></div><div class="grass"></div>
 
-  <div class="hill one"></div>
-  <div class="hill two"></div>
-
-  <div class="tree left"></div>
-  <div class="tree right"></div>
-
-  <div class="ground"></div>
-  <div class="path"></div>
-
-  <div class="title">
-    La aventura de Pablo
-    <span class="subtitle">
-      Un cuento para jugar · Mundo 1
-    </span>
+  <div class="title">La aventura de Pablo
+    <span class="subtitle">Mundo 1 · El bosque mágico</span>
   </div>
 
-  <!-- PERSONAJE -->
-  <svg class="pablo" viewBox="0 0 180 270"
-       xmlns="http://www.w3.org/2000/svg">
-
-    <!-- Piernas -->
-    <path d="M66 180 L62 230 L82 230 L91 183"
-          fill="#e9b88c"/>
-    <path d="M96 183 L105 230 L125 230 L119 178"
-          fill="#e9b88c"/>
-
-    <!-- Zapatillas -->
-    <path d="M57 226 Q55 245 88 242 L91 232 Z"
-          fill="#bd604b"/>
-    <path d="M102 231 Q105 246 135 240 L127 229 Z"
-          fill="#bd604b"/>
-
-    <!-- Camiseta azul -->
-    <path d="M57 112 Q90 96 122 112
-             L132 188 Q91 205 49 188 Z"
-          fill="#3989ce"/>
-
-    <!-- Brazos -->
-    <path d="M57 119 L37 165 L49 173 L69 137"
-          fill="#e9b88c"/>
-    <path d="M121 119 L143 162 L132 173 L111 138"
-          fill="#e9b88c"/>
-
-    <!-- Cuello -->
-    <rect x="78" y="96" width="25" height="25"
-          rx="9" fill="#e9b88c"/>
-
-    <!-- Cara -->
-    <ellipse cx="90" cy="72" rx="39" ry="43"
-             fill="#efc49b"/>
-
-    <!-- Pelo rizado -->
-    <g fill="#68452f">
-      <circle cx="57" cy="43" r="13"/>
-      <circle cx="69" cy="31" r="14"/>
-      <circle cx="84" cy="27" r="14"/>
-      <circle cx="99" cy="29" r="14"/>
-      <circle cx="114" cy="37" r="14"/>
-      <circle cx="124" cy="49" r="12"/>
-      <circle cx="54" cy="57" r="11"/>
-    </g>
-
-    <!-- Orejas -->
-    <circle cx="52" cy="75" r="8" fill="#efc49b"/>
-    <circle cx="128" cy="75" r="8" fill="#efc49b"/>
-
-    <!-- Ojos -->
-    <ellipse cx="76" cy="72" rx="3.5" ry="5"
-             fill="#44352c"/>
-    <ellipse cx="105" cy="72" rx="3.5" ry="5"
-             fill="#44352c"/>
-
-    <!-- Sonrisa -->
-    <path d="M79 91 Q91 103 104 91"
-          fill="none" stroke="#985c4d"
-          stroke-width="3" stroke-linecap="round"/>
-
-    <!-- Mejillas -->
-    <circle cx="66" cy="85" r="6" fill="#e99c91" opacity=".5"/>
-    <circle cx="114" cy="85" r="6" fill="#e99c91" opacity=".5"/>
-
-  </svg>
-
-  <!-- COLECCIONABLES -->
-  <div class="item lasagna">🍝</div>
-  <div class="item candy">🍬</div>
-
-  <div class="buttons">
-    <button class="play"
-      onclick="alert('¡La aventura de Pablo comienza pronto!')">
-      ▶ ¡A jugar!
-    </button>
-
-    <button class="mic"
-      onclick="alert('El micrófono llegará en la siguiente versión.')">
-      🎤 Micrófono
-    </button>
+  <div class="hud">
+    🍝 <span id="las">0</span>/15
+    &nbsp; 🍬 <span id="can">0</span>/15
   </div>
 
+  <div class="message" id="message">¡Muy bien, Pablo!</div>
+
+  <div id="world">
+    <div class="item" style="left:25%" data-type="las">🍝</div>
+    <div class="item" style="left:58%;bottom:34%" data-type="can">🍬</div>
+    <div class="item" style="left:78%" data-type="las">🍝</div>
+    <div class="item" style="left:90%;bottom:32%" data-type="can">🍬</div>
+  </div>
+
+  <!-- Pablo: camiseta deportiva, pantalón corto y zapatillas -->
+  <div class="player" id="player">
+    <svg viewBox="0 0 110 190" xmlns="http://www.w3.org/2000/svg">
+      <!-- piernas -->
+      <g id="legs">
+        <path d="M37 139 L34 166 L46 166 L52 139" fill="#efc49b"/>
+        <path d="M60 139 L65 166 L78 166 L72 138" fill="#efc49b"/>
+        <!-- calcetines -->
+        <path d="M34 160 L47 160 L48 174 L32 174Z" fill="#fff"/>
+        <path d="M65 160 L78 160 L81 174 L66 174Z" fill="#fff"/>
+        <!-- zapatillas -->
+        <path d="M30 170 Q26 178 31 182 L53 182 Q57 176 47 171Z" fill="#1763b5"/>
+        <path d="M65 170 Q61 178 67 182 L89 182 Q94 176 80 171Z" fill="#1763b5"/>
+        <path d="M34 177 L50 177 M70 177 L86 177" stroke="white" stroke-width="2"/>
+      </g>
+
+      <!-- brazos -->
+      <path d="M32 65 L18 100 L25 105 L43 78" fill="#efc49b"/>
+      <path d="M79 65 L94 98 L87 105 L69 78" fill="#efc49b"/>
+      <circle cx="21" cy="104" r="6" fill="#efc49b"/>
+      <circle cx="90" cy="104" r="6" fill="#efc49b"/>
+
+      <!-- camiseta azul deportiva -->
+      <path d="M35 48 Q55 39 76 48 L85 112
+      Q55 122 26 112Z" fill="#1674c5"/>
+      <!-- cuello -->
+      <path d="M43 47 Q55 60 68 47" fill="none" stroke="#092e59" stroke-width="5"/>
+      <!-- franjas deportivas -->
+      <path d="M34 54 L29 82 M41 52 L36 82" stroke="#fff" stroke-width="3"/>
+      <path d="M76 53 L82 82" stroke="#fff" stroke-width="3"/>
+      <!-- escudo -->
+      <path d="M64 65 L73 68 L72 79 L67 84 L62 79 L61 68Z" fill="#e9c34e" stroke="#fff" stroke-width="1"/>
+      <path d="M67 68 L67 80 M63 74 L71 74" stroke="#b53b38" stroke-width="2"/>
+
+      <!-- pantalón corto -->
+      <path d="M27 109 Q55 116 84 109 L80 145
+      L59 145 L55 128 L49 145 L29 145Z" fill="#142e53"/>
+      <path d="M34 114 L35 139 M76 114 L75 139" stroke="#3976b5" stroke-width="2"/>
+
+      <!-- cuello y cabeza -->
+      <rect x="47" y="37" width="17" height="17" rx="6" fill="#efc49b"/>
+      <ellipse cx="55" cy="28" rx="25" ry="29" fill="#efc49b"/>
+
+      <!-- pelo castaño rizado -->
+      <g fill="#65412c">
+        <circle cx="35" cy="13" r="10"/>
+        <circle cx="43" cy="5" r="11"/>
+        <circle cx="55" cy="2" r="11"/>
+        <circle cx="67" cy="6" r="11"/>
+        <circle cx="77" cy="16" r="10"/>
+        <circle cx="31" cy="25" r="8"/>
+      </g>
+      <!-- orejas -->
+      <circle cx="30" cy="30" r="5" fill="#efc49b"/>
+      <circle cx="80" cy="30" r="5" fill="#efc49b"/>
+      <!-- ojos -->
+      <ellipse cx="46" cy="29" rx="3" ry="4" fill="#382b24"/>
+      <ellipse cx="64" cy="29" rx="3" ry="4" fill="#382b24"/>
+      <!-- sonrisa -->
+      <path d="M47 40 Q55 48 65 40" fill="none" stroke="#96584a" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <div class="controls">
+    <div class="controlgroup">
+      <button class="control" id="left">◀</button>
+      <button class="control" id="right">▶</button>
+    </div>
+    <button class="control" id="jump">⬆</button>
+  </div>
 </div>
 
+<script>
+const player=document.getElementById("player");
+const game=document.getElementById("game");
+const message=document.getElementById("message");
+let x=40, y=0, vy=0, jumping=false;
+let left=false,right=false;
+let las=0,can=0;
+let facing=1;
+const speed=3.4;
+const ground=20;
+
+function showMessage(text){
+ message.textContent=text;
+ message.classList.add("show");
+ clearTimeout(showMessage.timer);
+ showMessage.timer=setTimeout(()=>message.classList.remove("show"),1100);
+}
+
+function jump(){
+ if(!jumping){
+  jumping=true;
+  vy=12;
+ }
+}
+
+function buttonHold(id,callback){
+ const el=document.getElementById(id);
+ el.addEventListener("pointerdown",e=>{
+  e.preventDefault();callback(true);
+ });
+ ["pointerup","pointercancel","pointerleave"].forEach(ev=>
+  el.addEventListener(ev,()=>callback(false)));
+}
+buttonHold("left",v=>left=v);
+buttonHold("right",v=>right=v);
+document.getElementById("jump").addEventListener("pointerdown",e=>{
+ e.preventDefault();jump();
+});
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft"||e.key==="a")left=true;
+ if(e.key==="ArrowRight"||e.key==="d")right=true;
+ if(e.key===" "||e.key==="ArrowUp")jump();
+});
+document.addEventListener("keyup",e=>{
+ if(e.key==="ArrowLeft"||e.key==="a")left=false;
+ if(e.key==="ArrowRight"||e.key==="d")right=false;
+});
+
+function collect(){
+ document.querySelectorAll(".item").forEach(item=>{
+  if(item.dataset.taken)return;
+  const r=item.getBoundingClientRect();
+  const p=player.getBoundingClientRect();
+  if(p.right>r.left && p.left<r.right && p.bottom>r.top && p.top<r.bottom){
+   item.dataset.taken="yes";
+   item.style.display="none";
+   if(item.dataset.type==="las"){
+    las++;document.getElementById("las").textContent=las;
+   }else{
+    can++;document.getElementById("can").textContent=can;
+   }
+   showMessage(item.dataset.type==="las"?"¡Una lasaña! 🍝":"¡Un caramelo! 🍬");
+   if(las>=15&&can>=15)showMessage("¡Nivel superado!");
+  }
+ });
+}
+
+function update(){
+ if(left){x-=speed;facing=-1;}
+ if(right){x+=speed;facing=1;}
+ x=Math.max(0,Math.min(game.clientWidth-105,x));
+
+ if(jumping){
+  y+=vy;
+  vy-=0.55;
+  if(y<=0){y=0;jumping=false;vy=0;}
+ }
+
+ player.style.left=x+"px";
+ player.style.bottom=`calc(${ground}% + ${y}px)`;
+ player.style.transform=`scaleX(${facing})`;
+ collect();
+ requestAnimationFrame(update);
+}
+update();
+</script>
 </body>
 </html>

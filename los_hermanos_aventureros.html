@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#172554">
+<title>Los hermanos aventureros</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#101b3d;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:900px;margin:auto;padding:10px;gap:8px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:clamp(18px,4vw,25px);margin:0}.pill{background:#263968;border-radius:20px;padding:7px 11px;font-size:13px}
+#stage{position:relative;flex:1;min-height:250px;border:3px solid #8bd5ff;border-radius:20px;overflow:hidden;background:linear-gradient(#77d8ff 0%,#d4f7ff 67%,#9be28a 67%,#49a65d 100%)}
+canvas{width:100%;height:100%;display:block}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:#10234dcc}
+.panel{max-width:500px;background:#fff;color:#18305a;border-radius:20px;padding:20px;box-shadow:0 10px 30px #0005}
+.panel h2{margin:0 0 8px;font-size:25px}.panel p{line-height:1.4;margin:8px 0 15px}
+button{border:0;border-radius:16px;padding:13px 18px;font-size:17px;font-weight:800;background:#ffca3a;color:#372700;touch-action:manipulation}
+button:disabled{opacity:.5}
+#controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#controls button{flex:1;min-width:120px}
+#mic{background:#a7f3d0;color:#064e3b}#manual{background:#bfdbfe;color:#172554}
+#status{text-align:center;font-size:13px;min-height:18px;color:#dbeafe}
+footer{text-align:center;font-size:11px;color:#bdc9e8}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>⭐ Los hermanos aventureros</h1><span class="pill" id="score">⭐ 0 / 10</span><span class="pill" id="level">Nivel 1</span></header>
+<div id="stage">
+<canvas id="game"></canvas>
+<div id="overlay"><div class="panel">
+<h2>¡A saltar juntos!</h2>
+<p>Haced un sonido fuerte cerca del móvil para que <b>los dos héroes salten</b>.<br>También podéis tocar el botón de salto para probarlo.</p>
+<button id="start">¡Empezar aventura!</button>
+</div></div>
+</div>
+<div id="controls">
+<button id="mic">🎤 Activar escucha</button>
+<button id="manual">⬆️ ¡Saltar!</button>
+<button id="restart">↻ Reiniciar</button>
+</div>
+<div id="status">El juego escucha con el micrófono del móvil, no con los micrófonos Bluetooth.</div>
+<footer>Consejo: acerca el móvil a los niños y baja la música para que detecte mejor sus voces.</footer>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const overlay=document.getElementById('overlay'),startBtn=document.getElementById('start'),micBtn=document.getElementById('mic');
+const scoreEl=document.getElementById('score'),levelEl=document.getElementById('level'),statusEl=document.getElementById('status');
+let W=800,H=420, running=false, raf=0, score=0, speed=3, distance=0, obstacles=[], stars=[], lastSpawn=0, lastTrigger=0;
+let audioCtx, analyser, source, stream, listening=false, data;
+const players=[{x:130,y:0,vy:0,color:'#2878ff',name:'AZUL',grounded:true},{x:205,y:0,vy:0,color:'#ff8a24',name:'NARANJA',grounded:true}];
+const ground=()=>H-72;
+function resize(){const r=canvas.getBoundingClientRect();const d=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);players.forEach(p=>{if(p.grounded)p.y=ground()-38})}
+new ResizeObserver(resize).observe(canvas);
+function reset(){score=0;speed=3;distance=0;obstacles=[];stars=[];lastSpawn=0;players.forEach(p=>{p.y=ground()-38;p.vy=0;p.grounded=true});scoreEl.textContent='⭐ 0 / 10';levelEl.textContent='Nivel 1'}
+function jump(){if(!running)return;players.forEach(p=>{if(p.grounded){p.vy=-11.5;p.grounded=false}});statusEl.textContent='¡Buen salto en equipo!'}
+function drawHero(p){ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle=p.color;ctx.beginPath();ctx.roundRect(-17,-34,34,34,11);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-6,-22,4,0,Math.PI*2);ctx.arc(7,-22,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#19304c';ctx.beginPath();ctx.arc(-5,-22,1.8,0,Math.PI*2);ctx.arc(8,-22,1.8,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#19304c';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-14,6,0.1,Math.PI-0.1);ctx.stroke();ctx.fillStyle='#18305a';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(p.name,0,8);ctx.restore()}
+function draw(){ctx.clearRect(0,0,W,H);
+ // clouds
+ ctx.fillStyle='#ffffffaa';for(let i=0;i<4;i++){let x=((i*230-distance*.18)%(W+100)+W+100)%(W+100)-30;ctx.beginPath();ctx.arc(x,70+(i%2)*35,18,0,Math.PI*2);ctx.arc(x+20,64+(i%2)*35,23,0,Math.PI*2);ctx.arc(x+43,72+(i%2)*35,16,0,Math.PI*2);ctx.fill()}
+ ctx.fillStyle='#32864d';ctx.fillRect(0,ground(),W,H-ground());
+ ctx.fillStyle='#236a43';ctx.fillRect(0,ground()+12,W,H-ground()-12);
+ for(let i=0;i<12;i++){let x=(i*90-distance*1.3)%(W+50);ctx.fillStyle='#b9ed8c';ctx.fillRect(x,ground()+5,22,4)}
+ obstacles.forEach(o=>{ctx.fillStyle='#8b5a2b';ctx.beginPath();ctx.roundRect(o.x,ground()-o.h,o.w,o.h,7);ctx.fill();ctx.fillStyle='#55b85c';ctx.beginPath();ctx.arc(o.x+o.w/2,ground()-o.h, o.w*.65,Math.PI,0);ctx.fill()});
+ stars.forEach(s=>{ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Date.now()/400);ctx.fillStyle='#ffd32a';ctx.font='26px serif';ctx.textAlign='center';ctx.fillText('★',0,8);ctx.restore()});
+ players.forEach(drawHero);
+ ctx.fillStyle='#17345c';ctx.font='bold 14px system-ui';ctx.fillText('¡Haced ruido para saltar!',14,24);
+}
+function tick(t){if(!running)return;const dt=Math.min((t-(tick.prev||t))/16.67,2);tick.prev=t;distance+=speed*dt;
+ if(t-lastSpawn>1450){obstacles.push({x:W+20,w:28+Math.random()*18,h:28+Math.random()*18});if(Math.random()>.35)stars.push({x:W+130,y:ground()-75-Math.random()*55});lastSpawn=t}
+ obstacles.forEach(o=>o.x-=speed*dt);stars.forEach(s=>s.x-=speed*dt);
+ obstacles=obstacles.filter(o=>o.x>-60);stars=stars.filter(s=>s.x>-40);
+ players.forEach(p=>{p.y+=p.vy*dt;p.vy+=.62*dt;if(p.y>=ground()-38){p.y=ground()-38;p.vy=0;p.grounded=true}});
+ stars.forEach(s=>{if(!s.got&&players.some(p=>Math.abs(p.x-s.x)<25&&Math.abs((p.y-20)-s.y)<32)){s.got=true;score++;scoreEl.textContent=`⭐ ${Math.min(score,10)} / 10`;if(score>=10){running=false;overlay.innerHTML='<div class="panel"><h2>🏆 ¡Lo habéis conseguido!</h2><p>¡Habéis recogido las 10 estrellas trabajando en equipo!</p><button id="again">Jugar otra vez</button></div>';overlay.style.display='flex';document.getElementById('again').onclick=()=>{reset();overlay.style.display='none';running=true;tick.prev=0;raf=requestAnimationFrame(tick)}}}});
+ stars=stars.filter(s=>!s.got);
+ obstacles.forEach(o=>{if(players.some(p=>Math.abs(p.x-o.x)<25&&p.y>ground()-o.h-30)){o.x=-100;statusEl.textContent='¡Uy! ¡Seguid intentándolo!'}});
+ if(distance>1800){speed=3.7;levelEl.textContent='Nivel 2'}if(distance>3600){speed=4.2;levelEl.textContent='Nivel 3'}
+ draw();raf=requestAnimationFrame(tick)}
+startBtn.onclick=()=>{overlay.style.display='none';reset();running=true;tick.prev=0;raf=requestAnimationFrame(tick)};
+document.getElementById('manual').onclick=jump;
+document.getElementById('restart').onclick=()=>{running=false;reset();overlay.style.display='flex';overlay.innerHTML='<div class="panel"><h2>¡A saltar juntos!</h2><p>Haced un sonido fuerte cerca del móvil para que los dos héroes salten.</p><button id="start2">¡Empezar aventura!</button></div>';document.getElementById('start2').onclick=()=>{overlay.style.display='none';running=true;tick.prev=0;raf=requestAnimationFrame(tick)}};
+async function enableMic(){try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});audioCtx=new (window.AudioContext||window.webkitAudioContext)();analyser=audioCtx.createAnalyser();analyser.fftSize=1024;source=audioCtx.createMediaStreamSource(stream);source.connect(analyser);data=new Uint8Array(analyser.fftSize);listening=true;micBtn.textContent='🎤 Escuchando';statusEl.textContent='¡Micrófono activado! Haced un sonido fuerte para saltar.';detect()}catch(e){statusEl.textContent='No se pudo activar el micrófono. Abre el juego en Chrome y permite el acceso.';}}
+function detect(){if(!listening)return;analyser.getByteTimeDomainData(data);let sum=0;for(let i=0;i<data.length;i++){let v=(data[i]-128)/128;sum+=v*v}let rms=Math.sqrt(sum/data.length);let now=performance.now();if(rms>.105&&now-lastTrigger>750){lastTrigger=now;jump()}requestAnimationFrame(detect)}
+micBtn.onclick=()=>{if(!listening)enableMic();else{listening=false;stream?.getTracks().forEach(t=>t.stop());audioCtx?.close();micBtn.textContent='🎤 Activar escucha';statusEl.textContent='Escucha pausada.'}};
+resize();reset();draw();
+})();
+</script>
+</body></html>

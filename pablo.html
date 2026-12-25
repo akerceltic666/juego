@@ -4,501 +4,570 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>La aventura de Pablo</title>
-
+<meta name="theme-color" content="#a9d8d1">
+<title>Pablo y el bosque mágico</title>
 <style>
-* {
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
-}
-
-body {
-  margin: 0;
-  overflow: hidden;
-  background: #d9eddf;
-  font-family: Georgia, serif;
-}
-
-#game {
-  display: block;
-  width: 100vw;
-  height: 100dvh;
-  touch-action: none;
-}
-
-#interface {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-}
-
-.top {
-  display: flex;
-  justify-content: space-between;
-  padding: 15px;
-}
-
-.panel {
-  background: rgba(255,255,255,.88);
-  color: #35523d;
-  border: 2px solid #fff;
-  border-radius: 18px;
-  padding: 10px 15px;
-  box-shadow: 0 3px 12px #385d3b33;
-  font-weight: bold;
-}
-
-#message {
-  position: absolute;
-  top: 20%;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #fff8df;
-  color: #694c2c;
-  border-radius: 20px;
-  padding: 12px 20px;
-  text-align: center;
-  font-size: 19px;
-  box-shadow: 0 4px 15px #0002;
-  white-space: nowrap;
-}
-
-.controls {
-  position: absolute;
-  bottom: 25px;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  gap: 15px;
-  pointer-events: auto;
-}
-
-button {
-  border: 3px solid white;
-  border-radius: 24px;
-  padding: 15px 23px;
-  font-size: 17px;
-  font-weight: bold;
-  color: white;
-  background: #528e62;
-  box-shadow: 0 5px 0 #315b3b;
-  cursor: pointer;
-}
-
-button:active {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 #315b3b;
-}
-
-#jump {
-  background: #e69b45;
-  box-shadow: 0 5px 0 #a76529;
-}
-
-#mic.active {
-  background: #c94d5d;
-  box-shadow: 0 5px 0 #84303d;
-}
-
-#hint {
-  position: absolute;
-  bottom: 95px;
-  width: 100%;
-  text-align: center;
-  color: #fff;
-  font-weight: bold;
-  text-shadow: 1px 2px 4px #29442d;
-  font-size: 15px;
-}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{font-family:Georgia,serif;background:#a9d8d1;touch-action:manipulation}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#ui{position:fixed;inset:0;pointer-events:none}
+.top{display:flex;justify-content:space-between;align-items:flex-start;padding:12px;gap:8px}
+.panel{background:#fff8e9eF;color:#425b42;border:2px solid #fff;border-radius:16px;padding:8px 12px;box-shadow:0 3px 12px #385d3b33;font-size:14px;font-weight:bold}
+.counters{display:flex;gap:6px}
+.counter{min-width:72px;text-align:center}
+.counter b{font-size:19px}
+#voiceStatus{position:absolute;top:76px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff8e9eF;border-radius:30px;padding:7px 13px;color:#425b42;font-size:13px;font-weight:bold}
+#message{position:absolute;top:22%;left:50%;transform:translateX(-50%);max-width:90%;text-align:center;background:#fff8e9;border:2px solid white;color:#70502f;border-radius:20px;padding:12px 18px;font-size:18px;box-shadow:0 4px 15px #0002;transition:opacity .3s}
+.controls{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:12px;pointer-events:auto}
+button{border:3px solid white;border-radius:22px;padding:13px 18px;font-size:16px;font-weight:bold;color:white;background:#528e62;box-shadow:0 4px 0 #315b3b}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #315b3b}
+#jump{background:#e69b45;box-shadow:0 4px 0 #a76529;min-width:130px}
+#mic.active{background:#c94d5d;box-shadow:0 4px 0 #84303d}
+#overlay{position:fixed;inset:0;background:#203d35aa;display:flex;align-items:center;justify-content:center;padding:22px;z-index:5}
+.dialog{width:min(390px,100%);background:#fff8e9;border:4px solid white;border-radius:28px;padding:24px;text-align:center;color:#496347;box-shadow:0 12px 35px #18352d66}
+.dialog h1{font-size:30px;margin:0 0 8px;color:#855b3d}
+.dialog p{line-height:1.5}
+.dialog button{margin-top:8px;background:#568c5d}
+.hidden{display:none!important}
+.small{font-size:12px;font-weight:normal}
+@media(max-width:380px){.panel{padding:7px 8px;font-size:12px}.counter{min-width:62px}button{padding:12px 13px;font-size:14px}}
 </style>
 </head>
-
 <body>
-
 <canvas id="game"></canvas>
 
-<div id="interface">
+<div id="ui">
   <div class="top">
-    <div class="panel">🌳 El bosque mágico</div>
-    <div class="panel" id="status">Preparado</div>
+    <div class="panel">🌳 Bosque mágico<br><span id="level">Nivel 1</span></div>
+    <div class="counters">
+      <div class="panel counter">🍝<br><b id="lasCount">0/15</b></div>
+      <div class="panel counter">🍬<br><b id="canCount">0/15</b></div>
+    </div>
   </div>
-
-  <div id="message">¡Hola, Pablo! ¿Preparado para la aventura?</div>
-
-  <div id="hint">Di «SALTA» para hacer saltar a Pablo</div>
-
+  <div id="voiceStatus">🎤 Micrófono apagado</div>
+  <div id="message">¡Hola, Pablo! ¡Vamos de aventura!</div>
   <div class="controls">
     <button id="mic">🎤 Activar voz</button>
     <button id="jump">⬆ SALTAR</button>
   </div>
 </div>
 
+<div id="overlay">
+  <div class="dialog">
+    <div style="font-size:48px">🌲🦋🌼</div>
+    <h1>¡La aventura de Pablo!</h1>
+    <p>Recoge <b>15 lasañas</b> y <b>15 caramelos</b> para descubrir el siguiente rincón del bosque.</p>
+    <p>Di <b>«SALTA»</b> para saltar. También puedes usar el botón.</p>
+    <button id="start">¡Empezar aventura!</button>
+    <p class="small">Para usar la voz, permite el micrófono cuando Chrome lo solicite.</p>
+  </div>
+</div>
+
 <script>
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
+(() => {
+"use strict";
 
-let W, H, ground, scale;
-let running = true;
-let world = 0;
-let frame = 0;
-let micActive = false;
-let recognition = null;
-let lastJump = 0;
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);
+let W=0,H=0,D=1,ground=0,frame=0,camera=0;
+let started=false,paused=false,level=1;
+let las=0,candy=0,voice=null,voiceOn=false;
+let lastVoiceJump=0,lastMessage=0;
+let platforms=[],items=[],obstacles=[],particles=[];
+let worldLength=5200;
+let lastTime=0;
 
-const pablo = {
-  x: 150,
-  y: 0,
-  vy: 0,
-  jumping: false,
-  jumpPower: -13,
-  leg: 0
+const player={
+  x:145,y:0,vy:0,w:42,h:75,
+  grounded:false,run:0,invuln:0
 };
 
-function resize() {
-  W = canvas.width = window.innerWidth * devicePixelRatio;
-  H = canvas.height = window.innerHeight * devicePixelRatio;
-  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
-
-  W = window.innerWidth;
-  H = window.innerHeight;
-  scale = Math.min(W / 800, H / 500);
-  ground = H * .78;
-
-  pablo.x = W * .23;
-
-  if (!pablo.jumping) pablo.y = ground - 80 * scale;
+function resize(){
+  D=Math.min(window.devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;
+  canvas.width=Math.round(W*D);
+  canvas.height=Math.round(H*D);
+  ctx.setTransform(D,0,0,D,0,0);
+  ground=H*.79;
+  player.x=W*.24;
+  if(player.grounded)player.y=ground-player.h;
 }
-
-window.addEventListener("resize", resize);
+window.addEventListener("resize",resize);
 resize();
 
-function roundedRect(x,y,w,h,r,color) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.roundRect(x,y,w,h,r);
-  ctx.fill();
+function rounded(x,y,w,h,r,color){
+  ctx.fillStyle=color;
+  ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
+}
+function circle(x,y,r,color){
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+}
+function text(str,x,y,size,color,align="center"){
+  ctx.font=`bold ${size}px Georgia`;
+  ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(str,x,y);
 }
 
-function drawBackground() {
-  const sky = ctx.createLinearGradient(0,0,0,H);
-  sky.addColorStop(0,"#a8d7e5");
-  sky.addColorStop(.65,"#e8e9c5");
-  sky.addColorStop(1,"#b5d18e");
+function showMessage(msg,duration=1800){
+  $("message").textContent=msg;
+  $("message").style.opacity="1";
+  lastMessage=performance.now()+duration;
+}
+function hideMessage(){
+  if(performance.now()>lastMessage)$("message").style.opacity="0";
+}
 
-  ctx.fillStyle = sky;
-  ctx.fillRect(0,0,W,H);
-
-  // Sol
-  ctx.fillStyle = "#fff2bd";
-  ctx.beginPath();
-  ctx.arc(W*.78,H*.19,40*scale,0,Math.PI*2);
-  ctx.fill();
-
-  // Montañas lejanas
-  ctx.fillStyle = "#a8c9a0";
-  for(let i=0;i<5;i++) {
-    let x = i*W/3 - (world*.12)% (W/3);
-    ctx.beginPath();
-    ctx.moveTo(x,ground);
-    ctx.quadraticCurveTo(x+W*.13,H*.25,x+W*.27,ground);
-    ctx.fill();
+function makeWorld(){
+  platforms=[];items=[];obstacles=[];
+  const spacing=level===1?290:250;
+  for(let x=390;x<worldLength-180;x+=spacing){
+    const high=Math.random()>.52;
+    const py=ground-(high?115:65)*Math.min(1.15,1+level*.025);
+    platforms.push({x,y:py,w:110+Math.random()*65,h:18});
+    // Alternar coleccionables para equilibrar los contadores.
+    const type=items.length%2===0?"las":"candy";
+    items.push({x:x+35,y:py-32,type,taken:false,bob:Math.random()*6});
+    if(Math.random()>.35){
+      items.push({x:x+85,y:py-32,type:type==="las"?"candy":"las",taken:false,bob:Math.random()*6});
+    }
   }
+  for(let x=650;x<worldLength-200;x+=650){
+    obstacles.push({x,y:ground-27,w:34,h:27,hit:false});
+  }
+}
 
+function resetPlayer(){
+  player.y=ground-player.h;player.vy=0;
+  player.grounded=true;player.invuln=0;
+}
+makeWorld();resetPlayer();
+
+function drawSky(){
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#a7d8df");
+  g.addColorStop(.58,"#e6e9c6");
+  g.addColorStop(1,"#d4dca8");
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+
+  // Sol suave
+  circle(W*.78,H*.19,34,"#fff0bb");
+  circle(W*.78,H*.19,43,"#fff0bb33");
+
+  // Montañas de fondo
+  ctx.fillStyle="#a6c8a4";
+  for(let i=0;i<5;i++){
+    let x=i*260-(camera*.12%260);
+    ctx.beginPath();ctx.moveTo(x-80,ground);
+    ctx.quadraticCurveTo(x+65,H*.26,x+220,ground);ctx.fill();
+  }
   // Colinas
-  ctx.fillStyle = "#79a96d";
-  ctx.beginPath();
-  ctx.moveTo(0,ground);
-  ctx.quadraticCurveTo(W*.3,H*.52,W*.55,ground);
-  ctx.quadraticCurveTo(W*.8,H*.48,W,ground);
+  ctx.fillStyle="#8fb98a";
+  ctx.beginPath();ctx.moveTo(0,ground);
+  ctx.quadraticCurveTo(W*.24,H*.49,W*.52,ground);
+  ctx.quadraticCurveTo(W*.8,H*.52,W,ground);
   ctx.fill();
 
-  // Árboles
-  for(let i=0;i<9;i++) {
-    let x = ((i*180 - world*.55)%(W+200)+W+200)%(W+200)-50;
-    drawTree(x,ground-20);
+  // Árboles lejanos
+  for(let i=0;i<12;i++){
+    const x=((i*190-camera*.36)%(W+260)+(W+260))%(W+260)-90;
+    drawTree(x,ground-8,.64);
   }
-
-  // Suelo
-  ctx.fillStyle = "#6b9b54";
-  ctx.fillRect(0,ground,W,H-ground);
-
-  ctx.fillStyle = "#a5c96e";
-  ctx.fillRect(0,ground,W,12*scale);
-
-  // Flores
-  for(let i=0;i<22;i++) {
-    let x = ((i*83-world)%(W+40)+W+40)%(W+40);
-    ctx.fillStyle = i%2 ? "#f5d58b" : "#f4a8ae";
-    ctx.beginPath();
-    ctx.arc(x,ground+25+(i%3)*15,4*scale,0,Math.PI*2);
-    ctx.fill();
+  // Árboles cercanos
+  for(let i=0;i<8;i++){
+    const x=((i*250-camera*.68)%(W+330)+(W+330))%(W+330)-100;
+    drawTree(x,ground+3,.92);
   }
 }
 
-function drawTree(x,y) {
-  ctx.fillStyle = "#75533a";
-  ctx.fillRect(x-9*scale,y-100*scale,18*scale,105*scale);
-
-  ctx.fillStyle = "#477a50";
-  ctx.beginPath();
-  ctx.arc(x,y-115*scale,42*scale,0,Math.PI*2);
-  ctx.fill();
-
-  ctx.fillStyle = "#65945b";
-  ctx.beginPath();
-  ctx.arc(x-20*scale,y-135*scale,27*scale,0,Math.PI*2);
-  ctx.fill();
-
-  ctx.fillStyle = "#8caf6c";
-  ctx.beginPath();
-  ctx.arc(x+19*scale,y-120*scale,23*scale,0,Math.PI*2);
-  ctx.fill();
-}
-
-function drawPablo() {
-  ctx.save();
-  ctx.translate(pablo.x,pablo.y);
-
-  const s = scale;
-  const bounce = pablo.jumping ? 0 : Math.sin(frame*.17)*2*s;
-
-  ctx.translate(0,bounce);
-
-  // Sombra
-  ctx.fillStyle = "#35563d44";
-  ctx.beginPath();
-  ctx.ellipse(0,85*s,29*s,7*s,0,0,Math.PI*2);
-  ctx.fill();
-
-  // Piernas
-  let leg = Math.sin(pablo.leg)*9*s;
-
-  ctx.strokeStyle = "#344d66";
-  ctx.lineWidth = 12*s;
-  ctx.lineCap = "round";
-
-  ctx.beginPath();
-  ctx.moveTo(-8*s,48*s);
-  ctx.lineTo(-12*s+leg,72*s);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(9*s,48*s);
-  ctx.lineTo(13*s-leg,72*s);
-  ctx.stroke();
-
-  // Zapatos
-  ctx.fillStyle = "#704c36";
-  ctx.beginPath();
-  ctx.ellipse(-14*s+leg,75*s,12*s,6*s,0,0,Math.PI*2);
-  ctx.ellipse(15*s-leg,75*s,12*s,6*s,0,0,Math.PI*2);
-  ctx.fill();
-
-  // Cuerpo: camisa azul
-  ctx.fillStyle = "#477fa7";
-  ctx.beginPath();
-  ctx.roundRect(-22*s,0,44*s,54*s,13*s);
-  ctx.fill();
-
-  // Detalle de la ropa
-  ctx.fillStyle = "#77a9c5";
-  ctx.fillRect(-5*s,8*s,10*s,37*s);
-
-  // Brazos
-  ctx.strokeStyle = "#f0bd91";
-  ctx.lineWidth = 10*s;
-
-  ctx.beginPath();
-  ctx.moveTo(-19*s,13*s);
-  ctx.lineTo(-31*s,35*s+leg*.3);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(19*s,13*s);
-  ctx.lineTo(30*s,33*s-leg*.3);
-  ctx.stroke();
-
-  // Cuello
-  ctx.fillStyle = "#edb58b";
-  ctx.fillRect(-7*s,-8*s,14*s,14*s);
-
-  // Cara
-  ctx.fillStyle = "#f2c49c";
-  ctx.beginPath();
-  ctx.ellipse(0,-27*s,25*s,30*s,0,0,Math.PI*2);
-  ctx.fill();
-
-  // Orejas
-  ctx.beginPath();
-  ctx.arc(-24*s,-27*s,7*s,0,Math.PI*2);
-  ctx.arc(24*s,-27*s,7*s,0,Math.PI*2);
-  ctx.fill();
-
-  // Pelo castaño
-  ctx.fillStyle = "#593b2c";
-  ctx.beginPath();
-  ctx.arc(-17*s,-49*s,13*s,0,Math.PI*2);
-  ctx.arc(-5*s,-57*s,14*s,0,Math.PI*2);
-  ctx.arc(9*s,-55*s,15*s,0,Math.PI*2);
-  ctx.arc(20*s,-45*s,12*s,0,Math.PI*2);
-  ctx.fill();
-
-  // Flequillo
-  ctx.beginPath();
-  ctx.moveTo(-22*s,-45*s);
-  ctx.quadraticCurveTo(-8*s,-60*s,2*s,-45*s);
-  ctx.quadraticCurveTo(13*s,-56*s,22*s,-39*s);
-  ctx.lineTo(18*s,-31*s);
-  ctx.lineTo(-19*s,-32*s);
-  ctx.fill();
-
-  // Ojos
-  ctx.fillStyle = "#49352c";
-  ctx.beginPath();
-  ctx.arc(-9*s,-29*s,2.7*s,0,Math.PI*2);
-  ctx.arc(9*s,-29*s,2.7*s,0,Math.PI*2);
-  ctx.fill();
-
-  // Sonrisa
-  ctx.strokeStyle = "#9c5145";
-  ctx.lineWidth = 2*s;
-  ctx.beginPath();
-  ctx.arc(0,-21*s,8*s,.2,Math.PI-.2);
-  ctx.stroke();
-
+function drawTree(x,y,s){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  rounded(-9,-115,18,120,7,"#79553b");
+  rounded(-3,-105,6,95,3,"#a77b51");
+  circle(0,-133,39,"#4f8052");
+  circle(-24,-121,26,"#63965c");
+  circle(23,-121,27,"#6e9e61");
+  circle(-10,-157,25,"#76a76a");
+  circle(13,-151,22,"#83ad70");
   ctx.restore();
 }
 
-function jump() {
-  const now = Date.now();
-  if (now-lastJump < 400) return;
-  lastJump = now;
-
-  if (!pablo.jumping) {
-    pablo.vy = pablo.jumpPower * scale;
-    pablo.jumping = true;
-    showMessage("¡Muy bien, Pablo! ¡A saltar!");
-  }
-}
-
-function showMessage(text) {
-  const el = document.getElementById("message");
-  el.textContent = text;
-  el.style.display = "block";
-
-  clearTimeout(showMessage.timer);
-  showMessage.timer = setTimeout(()=>{
-    el.style.display = "none";
-  },1800);
-}
-
-function update() {
-  frame++;
-  world += 2.2 * scale;
-  pablo.leg += .22;
-
-  if (pablo.jumping) {
-    pablo.y += pablo.vy;
-    pablo.vy += .55 * scale;
-
-    if (pablo.y >= ground-80*scale) {
-      pablo.y = ground-80*scale;
-      pablo.jumping = false;
-      pablo.vy = 0;
+function drawGround(){
+  ctx.fillStyle="#719d58";ctx.fillRect(0,ground,W,H-ground);
+  ctx.fillStyle="#a7c77b";ctx.fillRect(0,ground,W,12);
+  for(let i=0;i<Math.ceil(W/35)+2;i++){
+    let x=((i*35-camera)%(W+35)+(W+35))%(W+35);
+    ctx.strokeStyle="#4f824e";ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(x,ground+19);
+    ctx.lineTo(x-4,ground+10);ctx.moveTo(x,ground+19);
+    ctx.lineTo(x+5,ground+11);ctx.stroke();
+    if(i%3===0){
+      circle(x+9,ground+27,3,i%2?"#f5c2a2":"#f5df8e");
     }
   }
 }
 
-function draw() {
-  ctx.clearRect(0,0,W,H);
-  drawBackground();
-  drawPablo();
+function drawPlatform(p){
+  const x=p.x-camera;
+  if(x<-180||x>W+180)return;
+  rounded(x,p.y,p.w,p.h,8,"#79583c");
+  rounded(x,p.y,p.w,7,5,"#a8c77a");
+  ctx.strokeStyle="#654832";ctx.lineWidth=2;
+  for(let k=1;k<4;k++){
+    ctx.beginPath();ctx.moveTo(x+k*p.w/4,p.y+9);
+    ctx.lineTo(x+k*p.w/4-5,p.y+16);ctx.stroke();
+  }
+  circle(x+13,p.y+4,3,"#d5e2a2");
 }
 
-function loop() {
-  update();
-  draw();
+function drawLasagna(x,y){
+  ctx.save();ctx.translate(x,y);
+  ctx.rotate(Math.sin(frame*.08)*.06);
+  ctx.fillStyle="#d78a37";
+  ctx.beginPath();ctx.roundRect(-14,-10,28,19,5);ctx.fill();
+  ctx.fillStyle="#f5d276";
+  ctx.beginPath();ctx.roundRect(-12,-13,24,7,3);ctx.fill();
+  ctx.fillStyle="#b94d35";
+  ctx.fillRect(-10,-5,20,3);
+  ctx.fillStyle="#fff0b0";
+  ctx.fillRect(-9,2,18,3);
+  circle(-7,-12,2,"#fff1c1");
+  circle(6,-12,2,"#fff1c1");
+  ctx.restore();
+}
+function drawCandy(x,y){
+  ctx.save();ctx.translate(x,y);
+  ctx.rotate(Math.sin(frame*.09)*.12);
+  ctx.fillStyle="#e96b8c";
+  ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fff0d9";
+  ctx.beginPath();ctx.moveTo(-9,-5);ctx.lineTo(-18,-12);ctx.lineTo(-16,-1);ctx.lineTo(-9,3);ctx.fill();
+  ctx.beginPath();ctx.moveTo(9,-5);ctx.lineTo(18,-12);ctx.lineTo(16,-1);ctx.lineTo(9,3);ctx.fill();
+  circle(-3,-4,3,"#ffd7dc");
+  ctx.restore();
+}
+
+function drawObstacle(o){
+  const x=o.x-camera;
+  if(x<-80||x>W+80)return;
+  // Tronco caído
+  rounded(x,ground-24,45,24,9,"#79513a");
+  circle(x+7,ground-12,9,"#a77951");
+  ctx.strokeStyle="#d1a273";ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(x+7,ground-12,5,0,Math.PI*2);ctx.stroke();
+  // Espinas
+  ctx.fillStyle="#4e7847";
+  for(let k=0;k<3;k++){
+    ctx.beginPath();ctx.moveTo(x+14+k*11,ground-22);
+    ctx.lineTo(x+19+k*11,ground-35);
+    ctx.lineTo(x+24+k*11,ground-22);ctx.fill();
+  }
+}
+
+function drawPablo(){
+  const x=player.x-camera;
+  const y=player.y;
+  const s=Math.min(1.12,H/500);
+  const run=player.grounded?Math.sin(player.run)*1:0;
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+
+  // Sombra
+  ctx.fillStyle="#34533c44";
+  ctx.beginPath();ctx.ellipse(0,player.h+3,23,6,0,0,Math.PI*2);ctx.fill();
+
+  // Mochila
+  rounded(-23,19,15,28,7,"#b66e43");
+  rounded(-20,22,10,19,5,"#d79759");
+
+  // Piernas y botas
+  ctx.strokeStyle="#53647b";ctx.lineWidth=10;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(-8,48);ctx.lineTo(-11+run*9,67);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(8,48);ctx.lineTo(11-run*9,67);ctx.stroke();
+  rounded(-22+run*9,64,20,10,5,"#674632");
+  rounded(4-run*9,64,20,10,5,"#674632");
+
+  // Cuerpo
+  rounded(-20,5,40,47,12,"#4d83a6");
+  rounded(-14,10,28,6,3,"#76a9c5");
+  // Pañuelo
+  ctx.fillStyle="#e4a95c";
+  ctx.beginPath();ctx.moveTo(-9,5);ctx.lineTo(8,5);ctx.lineTo(2,17);ctx.lineTo(-4,17);ctx.fill();
+
+  // Brazos
+  ctx.strokeStyle="#edbd96";ctx.lineWidth=9;
+  ctx.beginPath();ctx.moveTo(-17,15);ctx.lineTo(-27,29+run*5);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(17,15);ctx.lineTo(26,27-run*5);ctx.stroke();
+
+  // Cuello y cara
+  rounded(-6,-5,12,13,5,"#e7b38e");
+  ctx.fillStyle="#edc19d";
+  ctx.beginPath();ctx.ellipse(0,-24,23,28,0,0,Math.PI*2);ctx.fill();
+
+  // Orejas
+  circle(-22,-25,6,"#e7b38e");circle(22,-25,6,"#e7b38e");
+
+  // Pelo ondulado
+  ctx.fillStyle="#593b2d";
+  circle(-17,-44,12,"#593b2d");
+  circle(-7,-51,13,"#593b2d");
+  circle(7,-51,14,"#593b2d");
+  circle(18,-44,12,"#593b2d");
+  ctx.beginPath();
+  ctx.moveTo(-21,-43);
+  ctx.quadraticCurveTo(-15,-59,-5,-49);
+  ctx.quadraticCurveTo(3,-62,10,-49);
+  ctx.quadraticCurveTo(19,-55,23,-39);
+  ctx.lineTo(17,-32);ctx.lineTo(-18,-32);ctx.fill();
+
+  // Cejas
+  ctx.strokeStyle="#684332";ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(-13,-32);ctx.lineTo(-6,-34);
+  ctx.moveTo(6,-34);ctx.lineTo(13,-32);ctx.stroke();
+
+  // Ojos
+  circle(-9,-26,2.7,"#3d332b");circle(9,-26,2.7,"#3d332b");
+  circle(-8,-27,1,"white");circle(10,-27,1,"white");
+
+  // Nariz y sonrisa
+  circle(0,-20,2,"#d99b7c");
+  ctx.strokeStyle="#a75b50";ctx.lineWidth=1.8;
+  ctx.beginPath();ctx.arc(0,-17,7,.2,Math.PI-.2);ctx.stroke();
+
+  // Mejillas
+  ctx.globalAlpha=.35;
+  circle(-15,-18,4,"#e98e83");circle(15,-18,4,"#e98e83");
+  ctx.globalAlpha=1;
+  ctx.restore();
+}
+
+function addParticles(x,y,color){
+  for(let i=0;i<9;i++){
+    particles.push({x,y,vx:(Math.random()-.5)*4,vy:-Math.random()*4-1,life:30,color});
+  }
+}
+function drawParticles(){
+  for(const p of particles){
+    ctx.globalAlpha=Math.max(0,p.life/30);
+    circle(p.x-camera,p.y,3,p.color);
+    ctx.globalAlpha=1;
+  }
+}
+
+function jump(){
+  if(!started||paused)return;
+  if(player.grounded){
+    player.vy=-H*.027;
+    player.grounded=false;
+    player.run+=1;
+    addParticles(player.x,player.y+player.h,"#f7e2a0");
+  }
+}
+
+function update(dt){
+  if(!started||paused)return;
+  const step=Math.min(dt/16.67,2);
+  frame+=step;
+  const speed=(2.8+level*.25)*step;
+  camera+=speed;
+  player.run+=.23*step;
+  if(player.invuln>0)player.invuln-=step;
+
+  player.vy+=.62*step;
+  player.y+=player.vy*step;
+
+  const oldBottom=player.y+player.h;
+  let landed=false;
+  if(player.vy>=0){
+    if(oldBottom>=ground&&oldBottom-player.vy*step<=ground){
+      player.y=ground-player.h;player.vy=0;
+      player.grounded=true;landed=true;
+    }else{
+      for(const p of platforms){
+        if(player.x+15>p.x-camera&&player.x-15<p.x-camera+p.w&&
+           oldBottom>=p.y&&oldBottom-player.vy*step<=p.y){
+          player.y=p.y-player.h;player.vy=0;
+          player.grounded=true;landed=true;break;
+        }
+      }
+    }
+  }
+  if(!landed&&!player.grounded)player.grounded=false;
+
+  // Caída: vuelve al recorrido
+  if(player.y>H+100){
+    player.y=ground-player.h;player.vy=0;player.grounded=true;
+    showMessage("¡Vamos, Pablo! ¡Seguimos!");
+  }
+
+  // Recoger objetos
+  for(const it of items){
+    if(it.taken)continue;
+    const ix=it.x-camera;
+    const iy=it.y+Math.sin(frame*.08+it.bob)*5;
+    if(Math.abs(ix-player.x)<28&&Math.abs(iy-(player.y+35))<48){
+      it.taken=true;
+      if(it.type==="las")las++;else candy++;
+      addParticles(ix+camera,iy,it.type==="las"?"#f1bc64":"#ed85a1");
+      $("lasCount").textContent=las+"/15";
+      $("canCount").textContent=candy+"/15";
+      if(las===15&&candy===15)completeLevel();
+    }
+  }
+
+  // Obstáculos: saltar evita el tronco
+  for(const o of obstacles){
+    const ox=o.x-camera;
+    if(!o.hit&&Math.abs(ox-player.x)<30&&player.y+player.h>ground-25){
+      o.hit=true;
+      if(player.invuln<=0){
+        player.invuln=70;
+        showMessage("¡Cuidado con el tronco!");
+        // Pequeño rebote, sin perder el progreso
+        player.vy=-H*.014;
+        player.grounded=false;
+      }
+    }
+  }
+
+  particles=particles.filter(p=>p.life>0);
+  for(const p of particles){p.x+=p.vx*step;p.y+=p.vy*step;p.vy+=.12*step;p.life-=step;}
+
+  if(camera>worldLength-300){
+    camera=0;
+    makeWorld();
+  }
+}
+
+function completeLevel(){
+  paused=true;
+  $("overlay").classList.remove("hidden");
+  $("overlay").querySelector("h1").textContent="¡Nivel superado!";
+  $("overlay").querySelector("p").innerHTML="¡Bravo, Pablo! Has conseguido todas las lasañas y los caramelos.";
+  $("start").textContent="¡Siguiente nivel!";
+}
+
+function begin(){
+  if(paused&&las===15&&candy===15){
+    level++;las=0;candy=0;
+    $("level").textContent="Nivel "+level;
+    $("lasCount").textContent="0/15";
+    $("canCount").textContent="0/15";
+    camera=0;makeWorld();resetPlayer();
+  }else if(!started){
+    started=true;resetPlayer();
+  }
+  paused=false;
+  $("overlay").classList.add("hidden");
+  $("overlay").querySelector("h1").textContent="¡La aventura de Pablo!";
+  $("overlay").querySelector("p").innerHTML='Recoge <b>15 lasañas</b> y <b>15 caramelos</b> para descubrir el siguiente rincón del bosque.';
+  $("start").textContent="¡Empezar aventura!";
+  showMessage("¡A correr, Pablo!");
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  drawSky();
+  drawGround();
+  for(const p of platforms)drawPlatform(p);
+  for(const it of items){
+    if(it.taken)continue;
+    const x=it.x-camera;
+    const y=it.y+Math.sin(frame*.08+it.bob)*5;
+    if(it.type==="las")drawLasagna(x,y);else drawCandy(x,y);
+  }
+  for(const o of obstacles)if(!o.hit)drawObstacle(o);
+  drawParticles();
+  if(!(player.invuln>0&&Math.floor(frame/5)%2===0))drawPablo();
+}
+
+function loop(now){
+  const dt=lastTime?now-lastTime:16.67;
+  lastTime=now;
+  update(dt);draw();hideMessage();
   requestAnimationFrame(loop);
 }
+requestAnimationFrame(loop);
 
-document.getElementById("jump").addEventListener("click",jump);
-
-const micButton = document.getElementById("mic");
-
-function startVoice() {
-  const SpeechRecognition =
-    window.SpeechRecognition || window.webkitSpeechRecognition;
-
-  if (!SpeechRecognition) {
-    showMessage("Tu navegador no admite reconocimiento de voz.");
+// Voz: reconoce la palabra SALTA en español
+function startVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    showMessage("El reconocimiento de voz no está disponible en este navegador.");
+    $("voiceStatus").textContent="Voz no compatible";
     return;
   }
-
-  if (recognition) {
-    recognition.stop();
-    recognition = null;
-    micActive = false;
-    micButton.textContent = "🎤 Activar voz";
-    micButton.classList.remove("active");
-    document.getElementById("status").textContent = "Preparado";
+  if(voiceOn){
+    voiceOn=false;
+    if(voice)voice.stop();
+    voice=null;
+    $("mic").textContent="🎤 Activar voz";
+    $("mic").classList.remove("active");
+    $("voiceStatus").textContent="🎤 Micrófono apagado";
     return;
   }
+  voice=new SR();
+  voice.lang="es-ES";
+  voice.continuous=true;
+  voice.interimResults=true;
+  voiceOn=true;
 
-  recognition = new SpeechRecognition();
-  recognition.lang = "es-ES";
-  recognition.continuous = true;
-  recognition.interimResults = true;
-
-  recognition.onstart = () => {
-    micActive = true;
-    micButton.textContent = "🔴 Escuchando";
-    micButton.classList.add("active");
-    document.getElementById("status").textContent = "Escuchando";
-    showMessage("¡Te escucho, Pablo! Di SALTA");
+  voice.onstart=()=>{
+    $("mic").textContent="🔴 Escuchando";
+    $("mic").classList.add("active");
+    $("voiceStatus").textContent="🎤 Escuchando: di SALTA";
   };
-
-  recognition.onresult = (event) => {
-    let text = "";
-
-    for(let i=event.resultIndex;i<event.results.length;i++) {
-      text += event.results[i][0].transcript + " ";
-    }
-
-    text = text.toLowerCase();
-
-    if (text.includes("salta") || text.includes("salte")) {
-      jump();
+  voice.onresult=e=>{
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const words=e.results[i][0].transcript.toLowerCase();
+      if(/\bsalta\b|\bsalten\b|\bsalto\b/.test(words)){
+        const now=Date.now();
+        if(now-lastVoiceJump>850){
+          lastVoiceJump=now;
+          jump();
+          showMessage("¡SALTA, Pablo!");
+        }
+      }
     }
   };
-
-  recognition.onerror = (event) => {
-    if (event.error === "not-allowed") {
-      showMessage("¡Permite el acceso al micrófono en Chrome!");
-      micActive = false;
-      micButton.textContent = "🎤 Activar voz";
-      micButton.classList.remove("active");
+  voice.onerror=e=>{
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){
+      voiceOn=false;
+      $("mic").textContent="🎤 Activar voz";
+      $("mic").classList.remove("active");
+      $("voiceStatus").textContent="Permiso de micrófono denegado";
+      showMessage("Permite el micrófono en los ajustes de Chrome.");
     }
   };
-
-  recognition.onend = () => {
-    if (micActive && recognition) {
+  voice.onend=()=>{
+    if(voiceOn&&voice){
       setTimeout(()=>{
-        try { recognition.start(); } catch(e) {}
-      },300);
+        if(voiceOn&&voice){try{voice.start()}catch(err){}}
+      },350);
+    }else{
+      $("mic").textContent="🎤 Activar voz";
+      $("mic").classList.remove("active");
+      $("voiceStatus").textContent="🎤 Micrófono apagado";
     }
   };
-
-  try {
-    recognition.start();
-  } catch(e) {
-    showMessage("No se pudo iniciar el micrófono.");
+  try{voice.start()}catch(e){
+    voiceOn=false;showMessage("No se pudo iniciar el micrófono.");
   }
 }
 
-micButton.addEventListener("click",startVoice);
+$("mic").addEventListener("click",startVoice);
+$("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});
+$("start").addEventListener("click",begin);
 
-loop();
+// También permite saltar tocando la zona derecha del escenario.
+canvas.addEventListener("pointerdown",e=>{
+  if(started&&!paused&&e.clientX>W*.48)jump();
+});
+
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden&&voiceOn&&voice)voice.stop();
+  else if(!document.hidden&&voiceOn&&voice){try{voice.start()}catch(e){}}
+});
+})();
 </script>
 </body>
 </html>

@@ -1,0 +1,76 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pablo y Enzo - Personajes</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(#8bd8f5, #e8f7ff);
+  text-align: center;
+  color: #234;
+  padding: 20px 12px;
+}
+
+h1 {
+  margin: 12px 0 6px;
+  font-size: 28px;
+}
+
+p {
+  margin: 8px 0 20px;
+}
+
+.panel {
+  max-width: 700px;
+  margin: auto;
+  padding: 12px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 5px 18px #527b9940;
+}
+
+img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+button {
+  border: 0;
+  border-radius: 25px;
+  padding: 13px 24px;
+  margin: 14px 5px 5px;
+  font-size: 17px;
+  font-weight: bold;
+  color: white;
+  background: #168bd0;
+}
+
+button:active {
+  transform: scale(.96);
+}
+</style>
+</head>
+<body>
+
+<h1>¡Pablo y Enzo!</h1>
+<p>Así serán nuestros protagonistas.</p>
+
+<div class="panel">
+  <img id="personajes"
+       src="personajes.png"
+       alt="Ilustraciones de Pablo y Enzo">
+</div>
+
+<button onclick="location.reload()">Volver a cargar</button>
+
+</body>
+</html>

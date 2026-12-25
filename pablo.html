@@ -9,26 +9,24 @@
 *{box-sizing:border-box}
 html,body{
   margin:0;width:100%;height:100%;overflow:hidden;
-  background:#b9dfed;font-family:Georgia,serif;
-  touch-action:none;
+  background:#b9dfed;font-family:Georgia,serif;touch-action:none;
 }
 canvas{display:block;width:100%;height:100%}
 #hud{
   position:fixed;top:10px;left:10px;right:10px;
-  display:flex;justify-content:space-between;align-items:flex-start;
-  pointer-events:none;gap:8px;
+  display:flex;justify-content:space-between;gap:8px;
+  pointer-events:none;
 }
 .panel{
-  background:rgba(255,250,226,.94);
-  border:2px solid #795638;border-radius:16px;
-  padding:8px 12px;color:#49351f;
+  background:#fff5ddee;border:2px solid #795638;
+  border-radius:16px;padding:8px 12px;color:#49351f;
   box-shadow:0 3px 8px #0002;font-size:14px;
 }
 #voice{
   position:fixed;top:76px;left:50%;transform:translateX(-50%);
   background:#fff5d8;border:2px solid #a47743;
-  border-radius:20px;padding:7px 14px;
-  color:#49351f;font-size:13px;white-space:nowrap;
+  border-radius:20px;padding:7px 14px;color:#49351f;
+  font-size:13px;white-space:nowrap;
 }
 #jump{
   position:fixed;right:22px;bottom:22px;
@@ -40,11 +38,10 @@ canvas{display:block;width:100%;height:100%}
   box-shadow:0 5px 0 #a84c20,0 8px 15px #0003;
   touch-action:none;
 }
-#jump:active{transform:translateY(4px);box-shadow:0 1px 0 #a84c20}
+#jump:active{transform:translateY(4px)}
 #start{
-  position:fixed;inset:0;background:rgba(30,48,35,.55);
-  display:flex;align-items:center;justify-content:center;
-  padding:22px;
+  position:fixed;inset:0;background:#1e30238c;
+  display:flex;align-items:center;justify-content:center;padding:22px;
 }
 .dialog{
   width:min(440px,100%);background:#fff5d9;
@@ -60,11 +57,20 @@ canvas{display:block;width:100%;height:100%}
   font-weight:bold;box-shadow:0 4px 0 #a95122;
 }
 #message{
-  position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);
-  background:#fff5d9;border:3px solid #986b3c;
-  border-radius:20px;padding:18px 24px;
-  font-size:22px;color:#50391f;text-align:center;
-  display:none;max-width:85%;
+  position:fixed;inset:0;
+  display:none;align-items:center;justify-content:center;
+  background:#172a3670;pointer-events:none;
+}
+#message .bubble{
+  background:#fff5d9;border:5px solid #986b3c;
+  border-radius:28px;padding:25px 35px;
+  font-size:30px;font-weight:bold;color:#8b4725;
+  text-align:center;box-shadow:0 10px 30px #0005;
+  animation:pop .25s ease-out;
+}
+@keyframes pop{
+  from{transform:scale(.6);opacity:0}
+  to{transform:scale(1);opacity:1}
 }
 </style>
 </head>
@@ -79,7 +85,7 @@ canvas{display:block;width:100%;height:100%}
     &nbsp; 🍬 <span id="candy">0</span>/15
   </div>
   <div class="panel">
-    <strong>Las aventuras de Pablo 2</strong><br>
+    <strong>Las aventuras de Pablo</strong><br>
     <span id="score">0</span> puntos
   </div>
 </div>
@@ -87,26 +93,27 @@ canvas{display:block;width:100%;height:100%}
 <div id="voice">🎤 Preparando micrófono...</div>
 <button id="jump">¡SALTA!</button>
 
-<div id="message"></div>
+<div id="message">
+  <div class="bubble">⚠️ ¡CUIDADO, PABLO! ⚠️</div>
+</div>
 
 <div id="start">
   <div class="dialog">
     <h1>🌳 Las aventuras de Pablo</h1>
     <p>¡Pablo tiene una misión!</p>
-    <p>Recoge <strong>15 lasañas 🍝</strong> y <strong>15 caramelos 🍬</strong> para completar cada nivel.</p>
+    <p>Recoge <strong>15 lasañas 🍝</strong> y <strong>15 caramelos 🍬</strong>.</p>
     <p>Di <strong>«SALTA»</strong> para saltar los obstáculos.</p>
-    <p>También puedes tocar el botón de salto.</p>
+    <p>¡Y cuidado con los troncos, piedras y setas gigantes!</p>
     <button id="play">¡A JUGAR!</button>
   </div>
 </div>
 
 <script>
-(() => {
+(()=>{
 "use strict";
 
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
-
 const levelText=document.getElementById("level");
 const lasagnaText=document.getElementById("lasagna");
 const candyText=document.getElementById("candy");
@@ -114,33 +121,23 @@ const scoreText=document.getElementById("score");
 const voiceText=document.getElementById("voice");
 const jumpButton=document.getElementById("jump");
 const startScreen=document.getElementById("start");
-const message=document.getElementById("message");
+const warning=document.getElementById("message");
 
-let W=0,H=0,ground=0;
-let lastTime=0;
-let running=false;
-let camera=0;
-let worldEnd=0;
-let level=1;
-let score=0;
-let lasagnas=0;
-let candies=0;
-let objects=[];
-let trees=[];
+let W=0,H=0,ground=0,lastTime=0;
+let running=false,paused=false;
+let camera=0,worldEnd=0;
+let level=1,score=0,lasagnas=0,candies=0;
+let objects=[],trees=[];
 let voiceRecognition=null;
-let messageTimer=null;
+let warningUntil=0;
+let lastCollision=0;
 
 const player={
-  x:120,y:0,vy:0,
-  width:46,height:76,
-  onGround:true,
-  runTime:0,
-  jumpPower:690
+  x:120,y:0,vy:0,width:46,height:76,
+  onGround:true,runTime:0,jumpPower:690
 };
 
-const speed=245;
-const gravity=1750;
-const targetScreenX=.32;
+const speed=245,gravity=1750,targetScreenX=.32;
 
 function resize(){
   const oldH=H;
@@ -148,25 +145,12 @@ function resize(){
   H=canvas.height=window.innerHeight;
   ground=H-75;
   if(player.y===0)player.y=ground-player.height;
-  else if(oldH>0){
-    player.y+=ground-(oldH-75);
-  }
+  else if(oldH>0)player.y+=ground-(oldH-75);
 }
 window.addEventListener("resize",resize);
 resize();
 
-function rand(min,max){
-  return min+Math.random()*(max-min);
-}
-
-function showMessage(text,duration=1800){
-  message.textContent=text;
-  message.style.display="block";
-  clearTimeout(messageTimer);
-  messageTimer=setTimeout(()=>{
-    message.style.display="none";
-  },duration);
-}
+function rand(a,b){return a+Math.random()*(b-a)}
 
 function updateHUD(){
   levelText.textContent=level;
@@ -175,69 +159,52 @@ function updateHUD(){
   scoreText.textContent=score;
 }
 
-/*
-  GENERACIÓN CONTINUA DEL MUNDO
+function speak(text){
+  if(!("speechSynthesis" in window))return;
+  window.speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(text);
+  utterance.lang="es-ES";
+  utterance.rate=.9;
+  utterance.pitch=1.15;
+  window.speechSynthesis.speak(utterance);
+}
 
-  Cada tramo nuevo se añade al anterior.
-  Nunca sustituimos los objetos que todavía están por delante.
-*/
 function makeWorld(){
   const start=worldEnd;
   const end=start+2800;
   let x=start+250;
 
   while(x<end){
-
-    // Árboles.
     if(Math.random()<.85){
-      trees.push({
-        x:x+rand(-70,70),
-        size:rand(.75,1.3)
-      });
+      trees.push({x:x+rand(-70,70),size:rand(.75,1.3)});
     }
 
-    // Lasaña garantizada.
+    // Pequeña ruta de lasañas y caramelos.
+    const routeY=ground-rand(105,145);
+
     objects.push({
-      type:"lasagna",
-      x:x+40,
-      y:ground-rand(95,145),
-      taken:false,
-      phase:rand(0,6)
+      type:"lasagna",x:x+35,y:routeY,
+      taken:false,phase:rand(0,6)
+    });
+    objects.push({
+      type:"candy",x:x+115,y:routeY-10,
+      taken:false,phase:rand(0,6)
+    });
+    objects.push({
+      type:"lasagna",x:x+195,y:routeY,
+      taken:false,phase:rand(0,6)
     });
 
-    // Caramelo garantizado.
-    objects.push({
-      type:"candy",
-      x:x+125,
-      y:ground-rand(95,145),
-      taken:false,
-      phase:rand(0,6)
-    });
-
-    // Algún coleccionable adicional.
-    if(Math.random()<.55){
+    // Obstáculos variados.
+    if(Math.random()<.6){
+      const types=["log","rock","mushroom"];
       objects.push({
-        type:Math.random()<.5?"lasagna":"candy",
-        x:x+175,
-        y:ground-rand(100,155),
-        taken:false,
-        phase:rand(0,6)
+        type:types[Math.floor(Math.random()*types.length)],
+        x:x+260,y:ground-38,taken:false
       });
     }
-
-    // Obstáculos.
-    if(Math.random()<.55){
-      objects.push({
-        type:"obstacle",
-        x:x+235,
-        y:ground-32,
-        taken:false
-      });
-    }
-
-    x+=300;
+    x+=350;
   }
-
   worldEnd=end;
 }
 
@@ -248,7 +215,6 @@ function resetLevel(){
   player.vy=0;
   player.onGround=true;
   player.runTime=0;
-
   worldEnd=0;
   objects=[];
   trees=[];
@@ -257,7 +223,7 @@ function resetLevel(){
 }
 
 function jump(){
-  if(!running)return;
+  if(!running||paused)return;
   if(player.onGround){
     player.vy=-player.jumpPower;
     player.onGround=false;
@@ -269,17 +235,24 @@ jumpButton.addEventListener("pointerdown",e=>{
   jump();
 });
 
-function startVoice(){
-  const SpeechRecognition=
-    window.SpeechRecognition||window.webkitSpeechRecognition;
+function collisionWarning(now){
+  if(now-lastCollision<1300)return;
+  lastCollision=now;
+  paused=true;
+  warning.style.display="flex";
+  speak("¡Cuidado, Pablo!");
 
-  if(!SpeechRecognition){
+  warningUntil=now+1200;
+}
+
+function startVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
     voiceText.textContent="🎤 Usa el botón para saltar";
     return;
   }
-
   try{
-    voiceRecognition=new SpeechRecognition();
+    voiceRecognition=new SR();
     voiceRecognition.lang="es-ES";
     voiceRecognition.continuous=true;
     voiceRecognition.interimResults=true;
@@ -292,25 +265,16 @@ function startVoice(){
     voiceRecognition.onresult=e=>{
       for(let i=e.resultIndex;i<e.results.length;i++){
         const result=e.results[i];
-
         for(let j=0;j<result.length;j++){
-          const transcript=result[j].transcript
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g,"")
-            .trim();
-
-          if(/\bsalta(r)?\b/.test(transcript)){
-            jump();
-            voiceText.textContent="🎤 ¡Muy bien, Pablo!";
-          }
+          const transcript=result[j].transcript.toLowerCase()
+            .normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+          if(/\bsalta(r)?\b/.test(transcript))jump();
         }
       }
     };
 
     voiceRecognition.onerror=e=>{
-      if(e.error==="not-allowed"||
-         e.error==="service-not-allowed"){
+      if(e.error==="not-allowed"||e.error==="service-not-allowed"){
         voiceText.textContent="🎤 Permite el micrófono en Chrome";
       }else{
         voiceText.textContent="🎤 Usa también el botón";
@@ -326,7 +290,6 @@ function startVoice(){
         },500);
       }
     };
-
     voiceRecognition.start();
   }catch(e){
     voiceText.textContent="🎤 Usa el botón para saltar";
@@ -355,14 +318,16 @@ document.getElementById("play").addEventListener("click",()=>{
 function completeLevel(){
   running=false;
   stopVoice();
-  showMessage("¡BRAVO, PABLO! 🎉 Nivel completado",2500);
+  speak("¡Bravo, Pablo! ¡Nivel completado!");
+  warning.style.display="flex";
+  warning.querySelector(".bubble").textContent="🎉 ¡NIVEL COMPLETADO! 🎉";
 
   setTimeout(()=>{
+    warning.style.display="none";
     level++;
     lasagnas=0;
     candies=0;
     resetLevel();
-    updateHUD();
     running=true;
     startVoice();
     lastTime=performance.now();
@@ -370,18 +335,21 @@ function completeLevel(){
   },2600);
 }
 
-function update(dt){
+function update(dt,now){
   if(!running)return;
 
-  // Pablo avanza realmente por el mundo.
+  if(paused){
+    if(now>=warningUntil){
+      paused=false;
+      warning.style.display="none";
+    }
+    return;
+  }
+
   player.x+=speed*dt;
   player.runTime+=dt*12;
+  camera=Math.max(0,player.x-W*targetScreenX);
 
-  // La cámara lo sigue.
-  const targetCamera=player.x-W*targetScreenX;
-  camera=Math.max(0,targetCamera);
-
-  // Física del salto.
   player.vy+=gravity*dt;
   player.y+=player.vy*dt;
 
@@ -391,42 +359,28 @@ function update(dt){
     player.onGround=true;
   }
 
-  /*
-    Si Pablo se acerca al final de lo generado,
-    añadimos otro tramo sin borrar el anterior.
-  */
-  if(player.x>worldEnd-1100){
-    makeWorld();
-  }
-
-  const px=player.x;
-  const py=player.y;
-  const ph=player.height;
+  if(player.x>worldEnd-1100)makeWorld();
 
   for(const obj of objects){
     if(obj.taken)continue;
-
-    const dx=obj.x-px;
-
-    // Solo comprobamos los objetos cercanos.
+    const dx=obj.x-player.x;
     if(dx<-90||dx>100)continue;
 
-    if(obj.type==="obstacle"){
+    if(["log","rock","mushroom"].includes(obj.type)){
       const hitX=Math.abs(dx)<38;
-      const hitY=py+ph>ground-38;
+      const hitY=player.y+player.height>ground-42;
 
       if(hitX&&hitY){
         obj.taken=true;
         player.vy=-250;
         player.onGround=false;
-        showMessage("¡Cuidado, Pablo! 💨",700);
+        collisionWarning(now);
+        return;
       }
     }else{
-      const itemY=py+ph*.5;
-
+      const itemY=player.y+player.height*.5;
       if(Math.abs(dx)<38&&Math.abs(obj.y-itemY)<65){
         obj.taken=true;
-
         if(obj.type==="lasagna"){
           lasagnas++;
           score+=10;
@@ -434,7 +388,6 @@ function update(dt){
           candies++;
           score+=10;
         }
-
         updateHUD();
 
         if(lasagnas>=15&&candies>=15){
@@ -445,15 +398,8 @@ function update(dt){
     }
   }
 
-  // Solo eliminamos lo que ya ha quedado muy atrás.
-  // Los objetos que están por delante se conservan.
-  objects=objects.filter(obj=>{
-    return obj.x>camera-250;
-  });
-
-  trees=trees.filter(tree=>{
-    return tree.x>camera-350;
-  });
+  objects=objects.filter(o=>o.x>camera-250);
+  trees=trees.filter(t=>t.x>camera-350);
 }
 
 function roundedRect(x,y,w,h,r,color){
@@ -471,60 +417,39 @@ function drawBackground(){
   ctx.fillStyle=sky;
   ctx.fillRect(0,0,W,H);
 
-  // Sol.
   ctx.fillStyle="#fff0ae";
   ctx.beginPath();
   ctx.arc(W*.82,H*.18,38,0,Math.PI*2);
   ctx.fill();
 
-  // Colinas lejanas.
   ctx.fillStyle="#a9c99c";
   ctx.beginPath();
   ctx.moveTo(0,H*.68);
-
   for(let x=0;x<=W+20;x+=20){
-    ctx.lineTo(
-      x,
-      H*.58+Math.sin((x+camera*.12)/95)*22
-    );
+    ctx.lineTo(x,H*.58+Math.sin((x+camera*.12)/95)*22);
   }
-
-  ctx.lineTo(W,H);
-  ctx.lineTo(0,H);
-  ctx.fill();
+  ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
 
   ctx.fillStyle="#83b487";
   ctx.beginPath();
   ctx.moveTo(0,H*.77);
-
   for(let x=0;x<=W+20;x+=20){
-    ctx.lineTo(
-      x,
-      H*.68+Math.sin((x+camera*.22)/75)*18
-    );
+    ctx.lineTo(x,H*.68+Math.sin((x+camera*.22)/75)*18);
   }
-
-  ctx.lineTo(W,H);
-  ctx.lineTo(0,H);
-  ctx.fill();
+  ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
 }
 
 function drawTree(t){
-  const x=t.x-camera;
-  const s=t.size;
-
+  const x=t.x-camera,s=t.size;
   if(x<-100||x>W+100)return;
-
   ctx.fillStyle="#765139";
   ctx.fillRect(x-7*s,ground-100*s,14*s,100*s);
-
   ctx.fillStyle="#3f8050";
   ctx.beginPath();
   ctx.arc(x,ground-115*s,37*s,0,Math.PI*2);
   ctx.arc(x-22*s,ground-95*s,27*s,0,Math.PI*2);
   ctx.arc(x+23*s,ground-93*s,28*s,0,Math.PI*2);
   ctx.fill();
-
   ctx.fillStyle="#78a85d";
   ctx.beginPath();
   ctx.arc(x-12*s,ground-128*s,13*s,0,Math.PI*2);
@@ -534,13 +459,10 @@ function drawTree(t){
 function drawGround(){
   ctx.fillStyle="#789b50";
   ctx.fillRect(0,ground,W,H-ground);
-
   ctx.fillStyle="#9fbd6a";
   ctx.fillRect(0,ground,W,9);
-
   ctx.strokeStyle="#527d43";
   ctx.lineWidth=2;
-
   for(let x=0;x<W;x+=24){
     const gx=x-(camera%24);
     ctx.beginPath();
@@ -551,78 +473,50 @@ function drawGround(){
 }
 
 function drawPablo(){
-  const x=player.x-camera;
-  const y=player.y;
+  const x=player.x-camera,y=player.y;
   const t=player.runTime;
-  const runningLeg=player.onGround?Math.sin(t)*8:0;
+  const leg=player.onGround?Math.sin(t)*8:0;
   const arm=player.onGround?Math.sin(t)*7:0;
 
   ctx.save();
   ctx.translate(x,y);
 
-  // Sombra.
   ctx.fillStyle="#30452a33";
   ctx.beginPath();
   ctx.ellipse(23,player.height+3,23,6,0,0,Math.PI*2);
   ctx.fill();
 
-  // Piernas.
   ctx.strokeStyle="#31516a";
   ctx.lineWidth=9;
   ctx.lineCap="round";
-
   ctx.beginPath();
-  ctx.moveTo(18,53);
-  ctx.lineTo(16+runningLeg,68);
-  ctx.stroke();
-
+  ctx.moveTo(18,53);ctx.lineTo(16+leg,68);ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(31,53);
-  ctx.lineTo(32-runningLeg,68);
-  ctx.stroke();
+  ctx.moveTo(31,53);ctx.lineTo(32-leg,68);ctx.stroke();
 
-  // Zapatillas.
   ctx.fillStyle="#e9e2d0";
   ctx.beginPath();
-  ctx.ellipse(13+runningLeg,70,10,5,-.1,0,Math.PI*2);
-  ctx.ellipse(34-runningLeg,70,10,5,-.1,0,Math.PI*2);
+  ctx.ellipse(13+leg,70,10,5,-.1,0,Math.PI*2);
+  ctx.ellipse(34-leg,70,10,5,-.1,0,Math.PI*2);
   ctx.fill();
 
-  // Cuerpo y camiseta.
   roundedRect(8,29,31,29,9,"#347da0");
   ctx.fillStyle="#e7a34f";
   ctx.fillRect(12,48,23,5);
 
-  // Brazos.
   ctx.strokeStyle="#efbd91";
   ctx.lineWidth=7;
+  ctx.beginPath();ctx.moveTo(10,35);ctx.lineTo(3,46+arm*.4);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(37,35);ctx.lineTo(43,45-arm*.4);ctx.stroke();
 
-  ctx.beginPath();
-  ctx.moveTo(10,35);
-  ctx.lineTo(3,46+arm*.4);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(37,35);
-  ctx.lineTo(43,45-arm*.4);
-  ctx.stroke();
-
-  // Cuello.
   ctx.fillStyle="#e9b58b";
   ctx.fillRect(19,23,10,10);
 
-  // Cabeza.
   ctx.fillStyle="#f1c49b";
-  ctx.beginPath();
-  ctx.ellipse(24,17,17,19,0,0,Math.PI*2);
-  ctx.fill();
+  ctx.beginPath();ctx.ellipse(24,17,17,19,0,0,Math.PI*2);ctx.fill();
 
-  // Oreja.
-  ctx.beginPath();
-  ctx.arc(8,18,4,0,Math.PI*2);
-  ctx.fill();
+  ctx.beginPath();ctx.arc(8,18,4,0,Math.PI*2);ctx.fill();
 
-  // Pelo.
   ctx.fillStyle="#65402c";
   ctx.beginPath();
   ctx.arc(24,8,17,Math.PI,Math.PI*2);
@@ -631,136 +525,110 @@ function drawPablo(){
   ctx.quadraticCurveTo(23,6,18,13);
   ctx.quadraticCurveTo(12,10,9,17);
   ctx.lineTo(8,8);
-  ctx.closePath();
-  ctx.fill();
+  ctx.closePath();ctx.fill();
 
-  // Ojo.
   ctx.fillStyle="#493526";
-  ctx.beginPath();
-  ctx.arc(31,18,2,0,Math.PI*2);
-  ctx.fill();
+  ctx.beginPath();ctx.arc(31,18,2,0,Math.PI*2);ctx.fill();
 
-  // Sonrisa.
   ctx.strokeStyle="#9b5540";
   ctx.lineWidth=1.6;
-  ctx.beginPath();
-  ctx.arc(29,22,5,.2,1.3);
-  ctx.stroke();
+  ctx.beginPath();ctx.arc(29,22,5,.2,1.3);ctx.stroke();
 
-  // Detalle de camiseta.
   ctx.fillStyle="#f4d18a";
-  ctx.beginPath();
-  ctx.arc(24,37,3,0,Math.PI*2);
-  ctx.fill();
+  ctx.beginPath();ctx.arc(24,37,3,0,Math.PI*2);ctx.fill();
 
   ctx.restore();
 }
 
 function drawLasagna(x,y){
-  ctx.save();
-  ctx.translate(x,y);
-  ctx.rotate(-.08);
-
+  ctx.save();ctx.translate(x,y);ctx.rotate(-.08);
   ctx.fillStyle="#fff1d2";
-  ctx.beginPath();
-  ctx.ellipse(0,12,22,7,0,0,Math.PI*2);
-  ctx.fill();
-
+  ctx.beginPath();ctx.ellipse(0,12,22,7,0,0,Math.PI*2);ctx.fill();
   roundedRect(-17,-3,34,14,4,"#e5a84e");
   roundedRect(-15,-9,30,9,3,"#bd5134");
   roundedRect(-13,-14,26,8,3,"#f1c36d");
-
   ctx.fillStyle="#fff0b0";
-  ctx.beginPath();
-  ctx.moveTo(-12,-14);
+  ctx.beginPath();ctx.moveTo(-12,-14);
   ctx.quadraticCurveTo(-3,-20,4,-13);
   ctx.quadraticCurveTo(12,-18,14,-10);
-  ctx.lineTo(-12,-10);
-  ctx.fill();
-
+  ctx.lineTo(-12,-10);ctx.fill();
   ctx.restore();
 }
 
 function drawCandy(x,y,phase){
   ctx.save();
   ctx.translate(x,y+Math.sin(performance.now()/250+phase)*5);
-
   ctx.fillStyle="#f3a5a1";
-  ctx.beginPath();
-  ctx.arc(0,0,11,0,Math.PI*2);
-  ctx.fill();
-
+  ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.fill();
   ctx.fillStyle="#fff0c7";
   ctx.beginPath();
-  ctx.moveTo(-10,-5);
-  ctx.lineTo(-19,-11);
-  ctx.lineTo(-16,0);
-  ctx.lineTo(-19,11);
-  ctx.lineTo(-9,6);
-  ctx.fill();
-
+  ctx.moveTo(-10,-5);ctx.lineTo(-19,-11);ctx.lineTo(-16,0);
+  ctx.lineTo(-19,11);ctx.lineTo(-9,6);ctx.fill();
   ctx.beginPath();
-  ctx.moveTo(10,-5);
-  ctx.lineTo(19,-11);
-  ctx.lineTo(16,0);
-  ctx.lineTo(19,11);
-  ctx.lineTo(9,6);
-  ctx.fill();
-
-  ctx.strokeStyle="#fff4dd";
-  ctx.lineWidth=3;
-  ctx.beginPath();
-  ctx.moveTo(-4,-6);
-  ctx.lineTo(3,6);
-  ctx.stroke();
-
+  ctx.moveTo(10,-5);ctx.lineTo(19,-11);ctx.lineTo(16,0);
+  ctx.lineTo(19,11);ctx.lineTo(9,6);ctx.fill();
+  ctx.strokeStyle="#fff4dd";ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(-4,-6);ctx.lineTo(3,6);ctx.stroke();
   ctx.restore();
 }
 
-function drawObstacle(x){
+function drawObstacle(obj){
+  const x=obj.x-camera;
   ctx.save();
   ctx.translate(x,ground);
 
-  roundedRect(-20,-29,40,29,8,"#80502e");
+  if(obj.type==="log"){
+    ctx.fillStyle="#80502e";
+    ctx.beginPath();ctx.ellipse(0,-17,27,17,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#bd8750";
+    ctx.beginPath();ctx.ellipse(0,-17,19,11,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#80502e";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(0,-17,7,0,Math.PI*2);ctx.stroke();
+  }
 
-  ctx.strokeStyle="#b47b48";
-  ctx.lineWidth=3;
-  ctx.beginPath();
-  ctx.moveTo(-12,-20);
-  ctx.lineTo(12,-20);
-  ctx.moveTo(-12,-10);
-  ctx.lineTo(12,-10);
-  ctx.stroke();
+  if(obj.type==="rock"){
+    ctx.fillStyle="#777d78";
+    ctx.beginPath();
+    ctx.moveTo(-27,0);ctx.lineTo(-23,-24);ctx.lineTo(-8,-38);
+    ctx.lineTo(15,-32);ctx.lineTo(28,-12);ctx.lineTo(24,0);
+    ctx.closePath();ctx.fill();
+    ctx.fillStyle="#aeb6a9";
+    ctx.beginPath();ctx.moveTo(-12,-28);ctx.lineTo(-5,-35);
+    ctx.lineTo(10,-30);ctx.lineTo(0,-22);ctx.closePath();ctx.fill();
+  }
+
+  if(obj.type==="mushroom"){
+    ctx.fillStyle="#f1d8ae";
+    ctx.fillRect(-8,-22,16,22);
+    ctx.fillStyle="#d94e3d";
+    ctx.beginPath();ctx.arc(0,-24,24,Math.PI,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#fff2d6";
+    ctx.beginPath();
+    ctx.arc(-10,-29,4,0,Math.PI*2);
+    ctx.arc(8,-35,5,0,Math.PI*2);
+    ctx.arc(2,-19,3,0,Math.PI*2);
+    ctx.fill();
+  }
 
   ctx.restore();
 }
 
 function draw(){
   drawBackground();
-
-  for(const t of trees){
-    drawTree(t);
-  }
-
+  for(const t of trees)drawTree(t);
   drawGround();
 
   for(const obj of objects){
     if(obj.taken)continue;
-
     const x=obj.x-camera;
     if(x<-70||x>W+70)continue;
 
-    if(obj.type==="lasagna"){
-      drawLasagna(x,obj.y);
-    }else if(obj.type==="candy"){
-      drawCandy(x,obj.y,obj.phase);
-    }else if(obj.type==="obstacle"){
-      drawObstacle(x);
-    }
+    if(obj.type==="lasagna")drawLasagna(x,obj.y);
+    else if(obj.type==="candy")drawCandy(x,obj.y,obj.phase);
+    else drawObstacle(obj);
   }
 
   drawPablo();
-
   ctx.fillStyle="#ffffffaa";
   ctx.font="12px Georgia";
   ctx.fillText("¡Vamos, Pablo!",12,H-15);
@@ -768,16 +636,11 @@ function draw(){
 
 function loop(now){
   if(!running)return;
-
   const dt=Math.min((now-lastTime)/1000,.035);
   lastTime=now;
-
-  update(dt);
+  update(dt,now);
   draw();
-
-  if(running){
-    requestAnimationFrame(loop);
-  }
+  if(running)requestAnimationFrame(loop);
 }
 
 document.addEventListener("visibilitychange",()=>{
